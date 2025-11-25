@@ -1,10 +1,13 @@
 bin/
+build/
+lib/
 *.zip
 release/
 tmp/
 assets/*.zt[spm]
 *.tiled-session
 
-zeal.ini
 *.img
 disk/
+zeal.ini
+autoexec.zs

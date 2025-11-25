@@ -1,8 +1,8 @@
 #include <stdio.h>
-#include <string.h>
 #include <inttypes.h>
 #include <zos_errors.h>
 #include <zos_vfs.h>
+#include <core.h>
 
 #include "fs.h"
 #include "shared.h"
@@ -18,7 +18,7 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
     zos_dir_entry_t dir_entry;
     zos_stat_t entry_stat;
 
-    strcpy(list[0].name, "..");
+    str_cpy(list[0].name, "..");
     list[0].flags = FileFlag_Directory;
     list[0].size = 0;
 
@@ -32,7 +32,7 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
         }
 
         zc_entry_t *entry = &list[i];
-        memcpy(entry->name, dir_entry.d_name, FILENAME_LEN_MAX);
+        mem_cpy(entry->name, dir_entry.d_name, FILENAME_LEN_MAX);
         if(D_ISFILE(dir_entry.d_flags)) {
             char filename[PATH_MAX];
             sprintf(filename, "%s%s", path, dir_entry.d_name);
@@ -44,7 +44,7 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
 
             entry->flags = FileFlag_File;
             entry->size = entry_stat.s_size;
-            // memcpy(&entry->date, &entry_stat.s_date, sizeof(zos_date_t));
+            // mem_cpy(&entry->date, &entry_stat.s_date, sizeof(zos_date_t));
 
             if(str_ends_with(entry->name, ".bin") || str_pos(entry->name, '.') < 0) {
                 entry->flags |= FileFlag_Executable;
@@ -135,11 +135,10 @@ zos_err_t exists(const char* src) {
 }
 
 zos_err_t is_dir(const char* src) {
-    zos_dev_t err;
-
-    err = opendir(src);
-    if(err < 0) return -err;
-    return close(err);
+    zos_stat_t zos_stat;
+    zos_err_t err = stat(src, &zos_stat);
+    if(err) return -err;
+    return !D_ISDIR(zos_stat.s_flags);
 }
 
 zos_err_t is_disk(char letter) {

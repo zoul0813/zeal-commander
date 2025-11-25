@@ -1,12 +1,12 @@
 #include <stdio.h>
-#include <string.h>
 #include <zos_sys.h>
 #include <zos_vfs.h>
 #include <zos_errors.h>
+#include <core.h>
+#include <windows.h>
+#include <keyboard.h>
 
 #include "theme.h"
-#include "keyboard.h"
-#include "windows.h"
 #include "shared.h"
 #include "path.h"
 #include "fs.h"
@@ -96,9 +96,10 @@ void view_switch(View view) {
     SET_CURSOR_BLINK(0);
     switch(view) {
         case VIEW_NONE: {
-            window_refresh();
+            window_restore();
         } break;
         case VIEW_HELP: {
+            window_save();
             view_draw_help();
         } break;
     }
@@ -113,7 +114,7 @@ void view_switch(View view) {
  }
 
 zos_err_t execute(const char* path) {
-
+    window_save();
     err = ioctl(DEV_STDOUT, CMD_RESET_SCREEN, NULL);
     handle_error(err, "reset_screen", 1);
 
@@ -137,7 +138,7 @@ zos_err_t execute(const char* path) {
         key = getkey();
     } while(key != KB_KEY_ENTER);
 
-    window_refresh();
+    window_restore();
     return ERR_SUCCESS;
 }
 
@@ -166,7 +167,7 @@ zos_err_t setfont(const char* path) {
     }
 
     text_map_vram();
-    memcpy(SCR_FONT, buffer, size);
+    mem_cpy(SCR_FONT, buffer, size);
     text_demap_vram();
     return ERR_SUCCESS;
 }
@@ -180,7 +181,7 @@ void handle_keypress(char key) {
             toggle_view(VIEW_HELP);
         } break;
         // case KB_F11: {
-        //     window_refresh();
+        //     window_restore();
         // } break;
     }
 
@@ -351,7 +352,7 @@ void handle_keypress(char key) {
                     error(err, "resolve UP_DIR %s", path_src);
                     break;
                 }
-                strcpy(list_focus->path, path_src);
+                str_cpy(list_focus->path, path_src);
                 file_list_show(list_focus);
                 break;
             }
@@ -359,7 +360,7 @@ void handle_keypress(char key) {
             zc_entry_t *entry = entry_get_focus();
             if((entry->flags & FileFlag_Disk) != 0) {
                 // it's a disk
-                strcpy(list_focus->path, entry->name);
+                str_cpy(list_focus->path, entry->name);
             } else if((entry->flags & FileFlag_Executable) != 0) {
                 // possible executable, execute it?
                 err = path_resolve(entry->name, list_focus->path, path_src);
@@ -374,7 +375,7 @@ void handle_keypress(char key) {
                 break;
             } else if((entry->flags & FileFlag_File)) {
                 // it's a file, ... can we do something with it?
-                uint8_t l = strlen(list_focus->path);
+                uint8_t l = str_len(list_focus->path);
                 if(str_ends_with(entry->name, ".f12")) {
                     path_resolve(entry->name, list_focus->path, path_src);
                     // it's a font file, switch fonts?
@@ -395,7 +396,7 @@ void handle_keypress(char key) {
                     error(err, "resolve %s", list_focus->path);
                     break;
                 }
-                strcpy(list_focus->path, path_src);
+                str_cpy(list_focus->path, path_src);
             }
 
             list_focus->selected = 1;
@@ -468,8 +469,8 @@ void file_list_message(zc_list_t *list) {
     (void)list;
     zc_entry_t *entry = entry_get_focus();
 
-    strcpy(path_dst, entry->name);
-    if(entry->flags & FileFlag_Directory) strcat(path_dst, "/");
+    str_cpy(path_dst, entry->name);
+    if(entry->flags & FileFlag_Directory) str_cat(path_dst, "/");
     err = path_resolve(path_dst, list_focus->path, path_src);
     if(err != ERR_SUCCESS) {
         error(err, "concat %s", path_src);
@@ -518,11 +519,11 @@ void file_list_render(zc_list_t* list) {
 
     color = COLOR(FG_HEADING, BG_SECONDARY);
     window_gotoxy(w, 0, 0);
-    strcpy(path_src, "Name");
+    str_cpy(path_src, "Name");
     window_puts_color(w, path_src, color);
 
-    strcpy(path_src, "Size\n");
-    window_gotox(w, w->w - 2 - strlen(path_src));
+    str_cpy(path_src, "Size\n");
+    window_gotox(w, w->w - 2 - str_len(path_src));
     window_puts_color(w, path_src, color);
 
     if(len > LIST_VIEW_SIZE) len = list->offset + LIST_VIEW_SIZE;
@@ -555,15 +556,15 @@ void file_list_render(zc_list_t* list) {
         if(entry->flags & FileFlag_File) {
             sprintf(path_src, "%lu%c\n", size, size_suffix);
         } else {
-            if(strcmp(entry->name, "..") == 0) {
-                strcpy(path_src, "UP-DIR\n");
+            if(str_cmp(entry->name, "..") == 0) {
+                str_cpy(path_src, "UP-DIR\n");
             } else {
-                strcpy(path_src, "-\n");
+                str_cpy(path_src, "-\n");
             }
         }
         sprintf(path_dst, "%8s", path_src);
         // right align the filesize
-        window_gotox(w, w->w - 2 - strlen(path_dst));
+        window_gotox(w, w->w - 2 - str_len(path_dst));
         window_puts_color(w, path_dst, color);
     }
 
@@ -573,13 +574,13 @@ void file_list_render(zc_list_t* list) {
     for(; i < LIST_VIEW_SIZE; i++) {
         sprintf(path_src, "%c%-16s%c", ' ', " ", ' ');
         window_puts_color(w, path_src, color);
-        window_gotox(w, w->w - 2 - strlen(path_src));
+        window_gotox(w, w->w - 2 - str_len(path_src));
         window_puts_color(w, path_src, color);
     }
 }
 
 void file_list_show(zc_list_t *the_list) {
-    if(strlen(the_list->path) > 0) {
+    if(str_len(the_list->path) > 0) {
         err = list(the_list->path, the_list->files, &the_list->len);
         if(err != ERR_SUCCESS) {
             error(err, "list %s",path_src);
@@ -608,22 +609,22 @@ void file_list_disks(zc_list_t *the_list) {
     uint8_t i;
     // show the disk list
     the_list->len = disks_len;
-    strcpy(the_list->path, "");
+    str_cpy(the_list->path, "");
     for(i = 0; i < disks_len; i++) {
-        memcpy(&the_list->files[i], &disks[i], sizeof(zc_entry_t));
+        mem_cpy(&the_list->files[i], &disks[i], sizeof(zc_entry_t));
     }
 }
 
 void init(void) {
     uint8_t i;
 
-    memset(&list_left, 0, sizeof(zc_list_t));
+    mem_set(&list_left, 0, sizeof(zc_list_t));
     list_left.window = &win_ListingLeft;
 
-    memset(&list_right, 0, sizeof(zc_list_t));
+    mem_set(&list_right, 0, sizeof(zc_list_t));
     list_right.window = &win_ListingRight;
 
-    memset(disks, 0, sizeof(zc_entry_t) * 6);
+    mem_set(disks, 0, sizeof(zc_entry_t) * 6);
 
     // automatically make the first "entry" selected
     list_left.selected = 1;
@@ -635,7 +636,7 @@ void init(void) {
         err = is_disk(letter);
         if(err == ERR_SUCCESS) {
             zc_entry_t *drive = &disks[disks_len];
-            strcpy(drive->name, "A:/");
+            str_cpy(drive->name, "A:/");
             drive->name[0] = letter;
             drive->flags = FileFlag_Disk;
             disks_len++;
@@ -643,8 +644,8 @@ void init(void) {
     }
 
     // set curdir as path
-    strcpy(list_left.path, ".");
-    strcpy(list_right.path, "../");
+    str_cpy(list_left.path, ".");
+    str_cpy(list_right.path, "../");
 
     // path_left
     err = path_resolve(list_left.path, original_path, path_src);
@@ -653,7 +654,7 @@ void init(void) {
     } else if(err != ERR_SUCCESS) {
         exit(err);
     } else {
-        strcpy(list_left.path, path_src);
+        str_cpy(list_left.path, path_src);
         err = is_dir(list_left.path);
         handle_error(err, "not a dir", 1);
     }
@@ -665,7 +666,7 @@ void init(void) {
     } else if(err != ERR_SUCCESS) {
         exit(err);
     } else {
-        strcpy(list_right.path, path_src);
+        str_cpy(list_right.path, path_src);
         err = is_dir(list_left.path);
         handle_error(err, "not a dir", 1);
     }

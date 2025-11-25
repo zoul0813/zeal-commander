@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <zos_errors.h>
 #include <zos_video.h>
-#include "windows.h"
+#include <windows.h>
 
 #define MESSAGE_Y           (SCREEN_COL80_HEIGHT-2)
 
@@ -17,5 +17,5 @@ void handle_error(zos_err_t err, char *msg, uint8_t fatal);
 void message(const char* str, ...);
 uint16_t input(const char* prefix, char* buffer, uint16_t len);
 void error(zos_err_t err, const char* str, ...);
-int str_ends_with(const char *str, const char *suffix);
-int16_t str_pos(const char* str, char c);
+// int str_ends_with(const char *str, const char *suffix);
+// int16_t str_pos(const char* str, char c);

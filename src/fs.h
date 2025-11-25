@@ -1,12 +1,7 @@
-#include <stdio.h>
-#include <string.h>
 #include <zos_errors.h>
 
 #ifndef FS_H
 #define FS_H
-
-#define KILOBYTE    (uint32_t)1024
-#define MEGABYTE    (uint32_t)(1024 * 1024)
 
 // 255 + ".." == 256
 #define MAX_FILE_ENTRIES    255

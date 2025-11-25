@@ -1,14 +1,14 @@
 #include <stdio.h>
-#include <string.h>
 #include <stdarg.h>
 #include <zos_errors.h>
 #include <zos_sys.h>
 #include <zos_vfs.h>
 #include <zos_video.h>
+#include <core.h>
+#include <keyboard.h>
+#include <windows.h>
 
 #include "shared.h"
-#include "keyboard.h"
-#include "windows.h"
 
 const char *ERROR_STRINGS[] = {
     "ERR_SUCCESS",
@@ -62,7 +62,7 @@ void message(const char* str, ...) {
     va_list args;
     uint8_t color = COLOR(FG_MESSAGE, BG_MESSAGE);
 
-    memset(line, 0, SCREEN_COL80_WIDTH);
+    mem_set(line, 0, SCREEN_COL80_WIDTH);
 
     va_start(args, str);
     vsprintf(line, str, args);
@@ -86,7 +86,7 @@ uint16_t input(const char* prefix, char* buffer, uint16_t len) {
         error(err, "kb_mode_default");
         return 0;
     }
-    uint16_t size = strlen(buffer);
+    uint16_t size = str_len(buffer);
     err = write(DEV_STDIN, buffer, &size);
     if(err != ERR_SUCCESS) {
         error(err, "write stdin");
@@ -116,14 +116,14 @@ void error(zos_err_t err, const char* str, ...) {
     // cursor_xy(0, MESSAGE_Y);
     uint8_t color = COLOR(FG_ERROR, BG_MESSAGE);
     uint8_t i = 0;
-    memset(line, 0, SCREEN_COL80_WIDTH);
+    mem_set(line, 0, SCREEN_COL80_WIDTH);
 
     if(err < ERROR_STRINGS_LEN) {
         sprintf(line, "ERROR: %s ", ERROR_STRINGS[err]);
     } else {
         sprintf(line, "ERROR: %02x ", err);
     }
-    uint8_t l = strlen(line);
+    uint8_t l = str_len(line);
 
     text_map_vram();
     for(i = 0; i < l; i++) {
@@ -144,28 +144,3 @@ void error(zos_err_t err, const char* str, ...) {
     }
     text_demap_vram();
 }
-
-int str_ends_with(const char *str, const char *suffix) {
-    if(str == NULL || suffix == NULL) return 0;
-
-    size_t str_len = strlen(str);
-    size_t suffix_len = strlen(suffix);
-
-    if(suffix_len > str_len) return 0;
-
-    return strcmp(str + str_len - suffix_len, suffix) == 0;
-}
-
-int16_t str_pos(const char* str, char c) {
-    if (!str) return -1;
-    const char* start = str;
-    while (*str) {
-        if (*str == c) {
-            return (int16_t)(str - start);
-        }
-        ++str;
-    }
-    return -1;
-}
-
-

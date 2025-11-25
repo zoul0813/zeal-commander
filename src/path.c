@@ -1,8 +1,6 @@
-#include <stdio.h>
-#include <string.h>
-
 #include <zos_errors.h>
 #include <zos_vfs.h>
+#include <core.h>
 
 #include "path.h"
 
@@ -21,7 +19,7 @@
 zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
     char a, b, c;
     uint8_t i = 0;
-    uint8_t l = strlen(root);
+    uint8_t l = str_len(root);
 
     a = root[0];
     b = root[1];
@@ -33,9 +31,9 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
     }
 
     // root is the current resolved path
-    strcpy(resolved, root);
+    str_cpy(resolved, root);
 
-    l = strlen(resolved);
+    l = str_len(resolved);
 
     // must have a drive root
     if(l < 3) return ERR_INVALID_PARAMETER;
@@ -119,7 +117,7 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
 }
 
 zos_err_t path_concat(const char* path, const char* root, char *resolved) {
-    strcpy(resolved, root);
-    strcat(resolved, path);
+    str_cpy(resolved, root);
+    str_cat(resolved, path);
     return ERR_SUCCESS;
 }

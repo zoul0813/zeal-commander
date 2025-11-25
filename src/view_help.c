@@ -1,4 +1,4 @@
-#include "windows.h"
+#include <windows.h>
 
 #define WIN_HELP_WIDTH  ((SCREEN_COL80_WIDTH / 4) * 3)
 #define WIN_HELP_HEIGHT (SCREEN_COL80_HEIGHT / 4) * 3
