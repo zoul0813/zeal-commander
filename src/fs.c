@@ -3,6 +3,7 @@
 #include <core.h>
 
 #include "fs.h"
+#include "path.h"
 #include "shared.h"
 
 zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
@@ -35,8 +36,12 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
         entry->name[FILENAME_LEN_MAX - 1] = '\0';
         if(D_ISFILE(dir_entry.d_flags)) {
             char filename[PATH_MAX];
-            str_cpy(filename, path);
-            str_cat(filename, entry->name);
+            err = path_concat(entry->name, path, filename);
+            if(err != ERR_SUCCESS) {
+                error_s(err, "path too long ", entry->name);
+                close(d);
+                return err;
+            }
             err = stat(filename, &entry_stat);
             if(err == ERR_NO_SUCH_ENTRY) {
                 // HostFS can expose truncated names that cannot be reopened.
@@ -156,6 +161,7 @@ zos_err_t exists(const char* src) {
             return ERR_INVALID_PATH;
         }
         if(err != ERR_SUCCESS) return err;
+        return ERR_SUCCESS;
     }
 
     // we had another error
@@ -168,7 +174,7 @@ zos_err_t exists(const char* src) {
 zos_err_t is_dir(const char* src) {
     zos_stat_t zos_stat;
     zos_err_t err = stat(src, &zos_stat);
-    if(err) return -err;
+    if(err) return err;
     return !D_ISDIR(zos_stat.s_flags);
 }
 

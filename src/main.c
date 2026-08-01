@@ -81,11 +81,11 @@ zc_list_t *list_blur = &list_right;
 void view_switch(View view);
 void toggle_view(View view);
 void draw_screen(void);
-void file_list_show(zc_list_t *list);
+zos_err_t file_list_show(zc_list_t *list);
 void file_list_offset(zc_list_t* list);
 void file_list_render(zc_list_t* list);
 void file_list_highlight(zc_list_t *list, uint8_t color);
-void file_list_message(zc_list_t *list);
+zos_err_t file_list_message(zc_list_t *list);
 void file_list_select(zc_list_t *list, uint8_t index);
 void file_list_disks(zc_list_t *list);
 zos_err_t execute(const char* path);
@@ -219,6 +219,7 @@ void handle_keypress(char key) {
                 break;
             }
             uint16_t l = input("rename: ", path_dst, PATH_MAX);
+            if(l == 0) break;
             err = move(path_src, path_dst);
             if(err != ERR_SUCCESS) {
                 error_s(err, "copy ", path_src);
@@ -328,6 +329,7 @@ void handle_keypress(char key) {
             char buffer[FILENAME_LEN_MAX];
             buffer[0] = 0;
             uint16_t l = input("mkdir: ", buffer, FILENAME_LEN_MAX);
+            if(l == 0) break;
             err = path_resolve(buffer, list_focus->path, path_dst);
             if(err != ERR_SUCCESS) {
                 error_s(err, "path_resolve ", path_src);
@@ -345,7 +347,8 @@ void handle_keypress(char key) {
         // refresh
         case KB_F9: {
             message("Refreshing...");
-            file_list_show(list_focus);
+            err = file_list_show(list_focus);
+            if(err != ERR_SUCCESS) break;
             message("Refreshing... DONE");
         } break;
         // quit
@@ -486,7 +489,7 @@ void file_list_highlight(zc_list_t *list, uint8_t color) {
     text_demap_vram();
 }
 
-void file_list_message(zc_list_t *list) {
+zos_err_t file_list_message(zc_list_t *list) {
     (void)list;
     zc_entry_t *entry = entry_get_focus();
 
@@ -495,9 +498,11 @@ void file_list_message(zc_list_t *list) {
     err = path_resolve(path_dst, list_focus->path, path_src);
     if(err != ERR_SUCCESS) {
         error_s(err, "concat ", path_src);
+        return err;
     }
 
     message(path_src);
+    return ERR_SUCCESS;
 }
 
 void file_list_select(zc_list_t *list, uint8_t index) {
@@ -642,12 +647,12 @@ void file_list_render(zc_list_t* list) {
     }
 }
 
-void file_list_show(zc_list_t *the_list) {
+zos_err_t file_list_show(zc_list_t *the_list) {
     if(str_len(the_list->path) > 0) {
         err = list(the_list->path, the_list->files, &the_list->len);
         if(err != ERR_SUCCESS) {
-            error_s(err, "list ", path_src);
-            return;
+            error_s(err, "list ", the_list->path);
+            return err;
         }
     }
 
@@ -661,17 +666,19 @@ void file_list_show(zc_list_t *the_list) {
         window_active(w, 0);
     }
 
-    file_list_render(the_list);
-
     if(the_list->len == 0) {
         the_list->selected = 0;
+        the_list->offset = 0;
+        file_list_render(the_list);
         message("");
-        return;
+        return ERR_SUCCESS;
     }
 
     if(the_list->selected > (the_list->len - 1)) the_list->selected = the_list->len - 1;
+    the_list->offset = (the_list->selected / LIST_VIEW_SIZE) * LIST_VIEW_SIZE;
+    file_list_render(the_list);
     file_list_highlight(the_list, COLOR(FG_PRIMARY_HIGHLIGHT, BG_PRIMARY));
-    file_list_message(the_list);
+    return file_list_message(the_list);
 }
 
 void file_list_disks(zc_list_t *the_list) {
