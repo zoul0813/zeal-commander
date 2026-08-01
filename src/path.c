@@ -103,11 +103,15 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
     resolved[l] = NULL_TERM;
 
     if(resolved[l-1] != PATH_SEPARATOR) {
-        zos_dev_t err = opendir(resolved);
-        if(err >= 0) close(err); // if we opened a dir, close it
-        if(err == -ERR_NOT_A_DIR || err == -ERR_NO_SUCH_ENTRY) {
+        zos_dev_t dev = opendir(resolved);
+        if(dev == -ERR_NOT_A_DIR || dev == -ERR_NO_SUCH_ENTRY) {
             return ERR_SUCCESS;
         }
+        if(dev < 0) return -dev;
+
+        zos_err_t err = close(dev);
+        if(err != ERR_SUCCESS) return err;
+
         if(l >= PATH_MAX - 1) {
             return ERR_PATH_TOO_LONG;
         }

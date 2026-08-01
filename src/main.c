@@ -393,7 +393,6 @@ void handle_keypress(char key) {
                 break;
             } else if((entry->flags & FileFlag_File)) {
                 // it's a file, ... can we do something with it?
-                uint8_t l = str_len(list_focus->path);
                 if(str_ends_with(entry->name, ".f12")) {
                     err = path_resolve(entry->name, list_focus->path, path_src);
                     if(err != ERR_SUCCESS) {
@@ -410,7 +409,7 @@ void handle_keypress(char key) {
                     break;
                 }
                 // we don't know what to do with it ...
-                error_s(ERR_NOT_A_DIR, "entry ", &list_focus->path[l-4]);
+                error_s(ERR_NOT_A_DIR, "entry ", entry->name);
                 break;
             } else {
                 err = path_resolve(entry->name, list_focus->path, path_src);

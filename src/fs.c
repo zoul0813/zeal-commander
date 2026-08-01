@@ -93,6 +93,8 @@ zos_err_t copy(const char* src, const char* dst)
     zos_err_t err;
     zos_dev_t s, d;
 
+    if(str_cmp(src, dst) == 0) return ERR_ALREADY_EXIST;
+
     s = open(src, O_RDONLY);
     if(s < 0) return -s;
 
@@ -104,16 +106,26 @@ zos_err_t copy(const char* src, const char* dst)
     }
 
     char buffer[1024];
-    uint16_t size;
+    uint16_t read_size;
 
     do {
-        size = sizeof(buffer);
-        err = read(s, buffer, &size);
-        if(err != ERR_SUCCESS || size == 0) break;
+        uint16_t written = 0;
 
-        err = write(d, buffer, &size);
-        if(err != ERR_SUCCESS) break;
-    } while(size > 0);
+        read_size = sizeof(buffer);
+        err = read(s, buffer, &read_size);
+        if(err != ERR_SUCCESS || read_size == 0) break;
+
+        while(written < read_size) {
+            uint16_t write_size = read_size - written;
+            err = write(d, &buffer[written], &write_size);
+            if(err != ERR_SUCCESS) break;
+            if(write_size == 0) {
+                err = ERR_FAILURE;
+                break;
+            }
+            written += write_size;
+        }
+    } while(err == ERR_SUCCESS && read_size > 0);
 
     zos_err_t io_err = err;
     zos_err_t close_s_err = close(s);

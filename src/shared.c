@@ -106,6 +106,8 @@ void message_sd(const char* prefix, const char* value, const char* suffix, uint1
 }
 
 uint16_t input(const char* prefix, char* buffer, uint16_t len) {
+    uint16_t result = 0;
+
     message(prefix);
     SET_XY(8, MESSAGE_Y);
     SET_COLORS(FG_MESSAGE, BG_MESSAGE);
@@ -113,30 +115,35 @@ uint16_t input(const char* prefix, char* buffer, uint16_t len) {
     zos_err_t err = kb_mode_default();
     if(err != ERR_SUCCESS) {
         error(err, "kb_mode_default");
-        return 0;
+        goto cleanup;
     }
     uint16_t size = str_len(buffer);
     err = write(DEV_STDIN, buffer, &size);
     if(err != ERR_SUCCESS) {
         error(err, "write stdin");
-        return 0;
+        goto cleanup;
     }
-    size = len;
+    if(len == 0) {
+        error(ERR_INVALID_PARAMETER, "input length");
+        goto cleanup;
+    }
+    size = len - 1;
     err = read(DEV_STDIN, buffer, &size);
     if(err != ERR_SUCCESS) {
         error(err, "read stdin");
-        return 0;
+        goto cleanup;
     }
 
-    char *p = buffer;
-    while((*p != '\n') && (*p != 0)) p++;
-    size = p - buffer;
-    buffer[size] = 0;
+    while(result < size && buffer[result] != '\n' && buffer[result] != 0) {
+        result++;
+    }
+    buffer[result] = 0;
 
+cleanup:
     SET_CURSOR_BLINK(0);
     kb_mode_non_block_raw();
 
-    return size;
+    return result;
 }
 
 static uint8_t error_prefix(zos_err_t err) {
