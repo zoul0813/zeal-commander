@@ -175,12 +175,12 @@ zos_err_t is_dir(const char* src) {
     zos_stat_t zos_stat;
     zos_err_t err = stat(src, &zos_stat);
     if(err) return err;
-    return !D_ISDIR(zos_stat.s_flags);
+    return D_ISDIR(zos_stat.s_flags) ? ERR_SUCCESS : ERR_NOT_A_DIR;
 }
 
 zos_err_t is_disk(char letter) {
     char path[] = " :/";
-    if(letter > 'a') letter -= ('a' - 'A'); // to upper
+    if(letter >= 'a' && letter <= 'z') letter -= ('a' - 'A'); // to upper
     path[0] = letter;
     return is_dir(path);
 }
