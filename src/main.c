@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <zos_sys.h>
 #include <zos_vfs.h>
 #include <zos_errors.h>
@@ -126,9 +125,11 @@ zos_err_t execute(const char* path) {
     if(err != ERR_SUCCESS) return err;
 
     if(retval != 0) {
-        printf("\n\nExited with error $%02x\n", retval, retval);
+        put_s("\n\nExited with error $");
+        put_hex8(retval);
+        put_c(CH_NEWLINE);
     }
-    printf("\n\nPress Enter to return to Zeal Commander...\n");
+    put_s("\n\nPress Enter to return to Zeal Commander...\n");
 
     SET_CURSOR_BLINK(0);
     err = kb_mode_non_block_raw();
@@ -146,7 +147,7 @@ zos_err_t setfont(const char* path) {
     zos_dev_t dev = open(path, O_RDONLY);
     if(dev < 0) {
         // put_s(path); put_s(" not found\n");
-        error(err, "not found %s", path);
+        error_s(err, "not found ", path);
         return -dev;
     }
 
@@ -156,13 +157,13 @@ zos_err_t setfont(const char* path) {
     err = read(dev, buffer, &size);
     if(err != ERR_SUCCESS) {
         // put_s(path); put_s(" failed to read\n");
-        error(err, "failed to read %s", path);
+        error_s(err, "failed to read ", path);
         return err;
     }
     err = close(dev);
     if(err != ERR_SUCCESS) {
         // put_s(path); put_s(" failed to close\n");
-        error(err, "failed to close %s", path);
+        error_s(err, "failed to close ", path);
         return err;
     }
 
@@ -193,22 +194,22 @@ void handle_keypress(char key) {
             zc_entry_t *entry = entry_get_focus();
             err = path_resolve(entry->name, list_focus->path, path_src);
             if(err != ERR_SUCCESS) {
-                error(err, "path_resolve path_src %s", path_src);
+                error_s(err, "path_resolve path_src ", path_src);
                 break;
             }
             err = path_resolve(entry->name, list_focus->path, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "path_resolve path_dst %s", path_src);
+                error_s(err, "path_resolve path_dst ", path_src);
                 break;
             }
             uint16_t l = input("rename: ", path_dst, PATH_MAX);
             err = move(path_src, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "copy %s", path_src);
+                error_s(err, "copy ", path_src);
                 break;
             }
             file_list_show(list_focus);
-            message("rename: %s ... DONE!", path_dst);
+            message_s("rename: ", path_dst, " ... DONE!");
         } break;
         // copy
         case KB_F5: {
@@ -216,25 +217,25 @@ void handle_keypress(char key) {
             zc_entry_t *entry_s = entry_get_focus();
             err = path_concat(entry_s->name, list_focus->path, path_src);
             if(err != ERR_SUCCESS) {
-                error(err, " path_concat focus %s", entry_s->name);
+                error_s(err, " path_concat focus ", entry_s->name);
                 break;
             }
 
             err = path_concat(entry_s->name, list_blur->path, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "path_concat blur %s", entry_s->name);
+                error_s(err, "path_concat blur ", entry_s->name);
                 break;
             }
 
             err = copy(path_src, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "copy %s", path_src);
+                error_s(err, "copy ", path_src);
                 break;
             }
 
             err = list(list_blur->path, list_blur->files, &list_blur->len);
             if(err != ERR_SUCCESS) {
-                error(err, "list %s", path_src);
+                error_s(err, "list ", path_src);
                 break;
             }
 
@@ -248,24 +249,24 @@ void handle_keypress(char key) {
             zc_entry_t *entry_s = entry_get_focus();
             err = path_concat(entry_s->name, list_focus->path, path_src);
             if(err != ERR_SUCCESS) {
-                error(err, "path_concat path_src %s", path_src);
+                error_s(err, "path_concat path_src ", path_src);
                 break;
             }
             err = path_concat(entry_s->name, list_blur->path, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "path_concat path_src %s", path_src);
+                error_s(err, "path_concat path_src ", path_src);
                 break;
             }
 
             err = move(path_src, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "move %s", path_src);
+                error_s(err, "move ", path_src);
                 break;
             }
 
             err = list(list_focus->path, list_focus->files, &list_focus->len);
             if(err != ERR_SUCCESS) {
-                error(err, "list %s", path_src);
+                error_s(err, "list ", path_src);
                 break;
             }
             window_clrscr(list_focus->window);
@@ -273,7 +274,7 @@ void handle_keypress(char key) {
 
             err = list(list_blur->path, list_blur->files, &list_blur->len);
             if(err != ERR_SUCCESS) {
-                error(err, "list %s", path_src);
+                error_s(err, "list ", path_src);
                 break;
             }
             window_clrscr(list_blur->window);
@@ -286,19 +287,19 @@ void handle_keypress(char key) {
             zc_entry_t *entry = entry_get_focus();
             err = path_concat(entry->name, list_focus->path, path_src);
             if(err != ERR_SUCCESS) {
-                error(err, "path_concat %s", path_src);
+                error_s(err, "path_concat ", path_src);
                 break;
             }
 
             err = remove(path_src);
             if(err != ERR_SUCCESS) {
-                error(err, "remove %s", path_src);
+                error_s(err, "remove ", path_src);
                 break;
             }
 
             err = list(list_focus->path, list_focus->files, &list_focus->len);
             if(err != ERR_SUCCESS) {
-                error(err, "list %s", path_src);
+                error_s(err, "list ", path_src);
                 break;
             }
 
@@ -313,17 +314,17 @@ void handle_keypress(char key) {
             uint16_t l = input("mkdir: ", buffer, FILENAME_LEN_MAX);
             err = path_resolve(buffer, list_focus->path, path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "path_resolve %s", path_src);
+                error_s(err, "path_resolve ", path_src);
                 break;
             }
 
             err = mkdir(path_dst);
             if(err != ERR_SUCCESS) {
-                error(err, "copy %s", path_src);
+                error_s(err, "copy ", path_src);
                 break;
             }
             file_list_show(list_focus);
-            message("mkdir: %s ... DONE! %d", buffer, l);
+            message_sd("mkdir: ", buffer, " ... DONE! ", l);
         } break;
         // refresh
         case KB_F9: {
@@ -349,7 +350,7 @@ void handle_keypress(char key) {
                     break;
                 }
                 if(err != ERR_SUCCESS) {
-                    error(err, "resolve UP_DIR %s", path_src);
+                    error_s(err, "resolve UP_DIR ", path_src);
                     break;
                 }
                 str_cpy(list_focus->path, path_src);
@@ -367,7 +368,7 @@ void handle_keypress(char key) {
                 if(err != ERR_SUCCESS) {
                     error(err, "exec resolve");
                 }
-                message("Execute %s", path_src);
+                message_s("Execute ", path_src, "");
                 err = execute(path_src);
                 if(err != ERR_SUCCESS) {
                     error(err, "Failed to execute");
@@ -381,19 +382,19 @@ void handle_keypress(char key) {
                     // it's a font file, switch fonts?
                     err = setfont(path_src);
                     if(err != ERR_SUCCESS) {
-                        error(err, "setfont %s", list_focus->path);
+                        error_s(err, "setfont ", list_focus->path);
                     } else {
-                        message("Font: %s", list_focus->path);
+                        message_s("Font: ", list_focus->path, "");
                     }
                     break;
                 }
                 // we don't know what to do with it ...
-                error(ERR_NOT_A_DIR, "entry %s", &list_focus->path[l-4]);
+                error_s(ERR_NOT_A_DIR, "entry ", &list_focus->path[l-4]);
                 break;
             } else {
                 err = path_resolve(entry->name, list_focus->path, path_src);
                 if(err != ERR_SUCCESS) {
-                    error(err, "resolve %s", list_focus->path);
+                    error_s(err, "resolve ", list_focus->path);
                     break;
                 }
                 str_cpy(list_focus->path, path_src);
@@ -473,10 +474,10 @@ void file_list_message(zc_list_t *list) {
     if(entry->flags & FileFlag_Directory) str_cat(path_dst, "/");
     err = path_resolve(path_dst, list_focus->path, path_src);
     if(err != ERR_SUCCESS) {
-        error(err, "concat %s", path_src);
+        error_s(err, "concat ", path_src);
     }
 
-    message("%s", path_src);
+    message(path_src);
 }
 
 void file_list_select(zc_list_t *list, uint8_t index) {
@@ -507,6 +508,42 @@ void file_list_offset(zc_list_t* list) {
         list->offset = target_page * LIST_VIEW_SIZE;
         file_list_render(list);
     }
+}
+
+static void u32_to_dec(uint32_t value, char* output) {
+    uint8_t first = 0;
+    uint8_t last = 0;
+
+    do {
+        output[last++] = '0' + (value % 10);
+        value /= 10;
+    } while(value != 0);
+    output[last] = CH_NULL;
+
+    last--;
+    while(first < last) {
+        char tmp = output[first];
+        output[first++] = output[last];
+        output[last--] = tmp;
+    }
+}
+
+static void format_name(char* output, char prefix, const char* name) {
+    uint8_t len;
+
+    output[0] = prefix;
+    str_cpy(&output[1], name);
+    len = str_len(output);
+    while(len < 17) output[len++] = CH_SPACE;
+    output[len] = CH_NULL;
+}
+
+static void pad_left(char* output, const char* input, uint8_t width) {
+    uint8_t len = str_len(input);
+    uint8_t padding = len < width ? width - len : 0;
+
+    mem_set(output, CH_SPACE, padding);
+    str_cpy(&output[padding], input);
 }
 
 void file_list_render(zc_list_t* list) {
@@ -543,7 +580,7 @@ void file_list_render(zc_list_t* list) {
         }
 
         // filename
-        sprintf(path_src, "%c%-16s", prefix, entry->name);
+        format_name(path_src, prefix, entry->name);
         window_puts_color(w, path_src, color);
 
         // filesize
@@ -554,7 +591,12 @@ void file_list_render(zc_list_t* list) {
             size_suffix = 'K';
         }
         if(entry->flags & FileFlag_File) {
-            sprintf(path_src, "%lu%c\n", size, size_suffix);
+            uint8_t size_len;
+            u32_to_dec(size, path_src);
+            size_len = str_len(path_src);
+            path_src[size_len++] = size_suffix;
+            path_src[size_len++] = CH_NEWLINE;
+            path_src[size_len] = CH_NULL;
         } else {
             if(str_cmp(entry->name, "..") == 0) {
                 str_cpy(path_src, "UP-DIR\n");
@@ -562,7 +604,7 @@ void file_list_render(zc_list_t* list) {
                 str_cpy(path_src, "-\n");
             }
         }
-        sprintf(path_dst, "%8s", path_src);
+        pad_left(path_dst, path_src, 8);
         // right align the filesize
         window_gotox(w, w->w - 2 - str_len(path_dst));
         window_puts_color(w, path_dst, color);
@@ -572,7 +614,8 @@ void file_list_render(zc_list_t* list) {
     color = COLOR(FG_SECONDARY, BG_SECONDARY);
     i -= list->offset;
     for(; i < LIST_VIEW_SIZE; i++) {
-        sprintf(path_src, "%c%-16s%c", ' ', " ", ' ');
+        mem_set(path_src, CH_SPACE, 18);
+        path_src[18] = CH_NULL;
         window_puts_color(w, path_src, color);
         window_gotox(w, w->w - 2 - str_len(path_src));
         window_puts_color(w, path_src, color);
@@ -583,7 +626,7 @@ void file_list_show(zc_list_t *the_list) {
     if(str_len(the_list->path) > 0) {
         err = list(the_list->path, the_list->files, &the_list->len);
         if(err != ERR_SUCCESS) {
-            error(err, "list %s",path_src);
+            error_s(err, "list ", path_src);
             return;
         }
     }

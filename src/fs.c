@@ -1,5 +1,3 @@
-#include <stdio.h>
-#include <inttypes.h>
 #include <zos_errors.h>
 #include <zos_vfs.h>
 #include <core.h>
@@ -10,7 +8,7 @@
 zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
     zos_dev_t d = opendir(path);
     if(d < 0) {
-        error(-d, "opendir err %s", path);
+        error_s(-d, "opendir err ", path);
         return -d;
     }
 
@@ -27,7 +25,7 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
         err = readdir(d, &dir_entry);
         if(err == ERR_NO_MORE_ENTRIES) break;
         if(err != ERR_SUCCESS) {
-            error(err, "readdir %s", path);
+            error_s(err, "readdir ", path);
             close(d);
             return err;
         }
@@ -37,7 +35,8 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
         entry->name[FILENAME_LEN_MAX - 1] = '\0';
         if(D_ISFILE(dir_entry.d_flags)) {
             char filename[PATH_MAX];
-            sprintf(filename, "%s%s", path, entry->name);
+            str_cpy(filename, path);
+            str_cat(filename, entry->name);
             err = stat(filename, &entry_stat);
             if(err == ERR_NO_SUCH_ENTRY) {
                 // HostFS can expose truncated names that cannot be reopened.
@@ -46,7 +45,7 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
                 continue;
             }
             if(err != ERR_SUCCESS) {
-                error(err, "stat %s", filename);
+                error_s(err, "stat ", filename);
                 close(d);
                 return err;
             }
