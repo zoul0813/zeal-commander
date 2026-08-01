@@ -139,6 +139,9 @@ zos_err_t execute(const char* path) {
         key = getkey();
     } while(key != KB_KEY_ENTER);
 
+    err = ioctl(DEV_STDOUT, CMD_RESET_SCREEN, NULL);
+    handle_error(err, "reset_screen", 1);
+
     window_restore();
     return ERR_SUCCESS;
 }
@@ -720,8 +723,8 @@ void draw_screen(void) {
     handle_error(err, "init keyboard", 1);
 
 
-    err = ioctl(DEV_STDOUT, CMD_CLEAR_SCREEN, NULL);
-    handle_error(err, "clear_screen", 1);
+    err = ioctl(DEV_STDOUT, CMD_RESET_SCREEN, NULL);
+    handle_error(err, "reset_screen", 1);
 
     SET_CURSOR_BLINK(0);
 
