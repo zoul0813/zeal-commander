@@ -122,7 +122,19 @@ zos_err_t execute(const char* path) {
 
     uint8_t retval;
     err = exec(EXEC_PRESERVE_PROGRAM, path, NULL, &retval);
-    if(err != ERR_SUCCESS) return err;
+    if(err != ERR_SUCCESS) {
+        zos_err_t exec_err = err;
+
+        SET_CURSOR_BLINK(0);
+        err = kb_mode_non_block_raw();
+        handle_error(err, "re-init keyboard", 1);
+
+        err = ioctl(DEV_STDOUT, CMD_RESET_SCREEN, NULL);
+        handle_error(err, "reset_screen", 1);
+
+        window_restore();
+        return exec_err;
+    }
 
     if(retval != 0) {
         put_s("\n\nExited with error $");
@@ -149,9 +161,9 @@ zos_err_t execute(const char* path) {
 zos_err_t setfont(const char* path) {
     zos_dev_t dev = open(path, O_RDONLY);
     if(dev < 0) {
-        // put_s(path); put_s(" not found\n");
-        error_s(err, "not found ", path);
-        return -dev;
+        zos_err_t open_err = -dev;
+        error_s(open_err, "not found ", path);
+        return open_err;
     }
 
     uint8_t buffer[SCREEN_FONT_SIZE];
@@ -159,9 +171,10 @@ zos_err_t setfont(const char* path) {
     uint16_t size = SCREEN_FONT_SIZE;
     err = read(dev, buffer, &size);
     if(err != ERR_SUCCESS) {
-        // put_s(path); put_s(" failed to read\n");
+        zos_err_t read_err = err;
         error_s(err, "failed to read ", path);
-        return err;
+        close(dev);
+        return read_err;
     }
     err = close(dev);
     if(err != ERR_SUCCESS) {

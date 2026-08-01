@@ -97,7 +97,11 @@ zos_err_t copy(const char* src, const char* dst)
     if(s < 0) return -s;
 
     d = open(dst, O_WRONLY | O_CREAT | O_TRUNC);
-    if(d < 0) return -d;
+    if(d < 0) {
+        zos_err_t open_err = -d;
+        close(s);
+        return open_err;
+    }
 
     char buffer[1024];
     uint16_t size;
