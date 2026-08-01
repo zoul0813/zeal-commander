@@ -1,9 +1,12 @@
 # Script to create all demo data
 
-# OUTPUT_DIR is passed via -DOUTPUT_DIR=...
+# OUTPUT_DIR and BIN_FILE are passed by the demo target.
 
 if(NOT DEFINED OUTPUT_DIR)
     message(FATAL_ERROR "OUTPUT_DIR must be defined")
+endif()
+if(NOT DEFINED BIN_FILE)
+    message(FATAL_ERROR "BIN_FILE must be defined")
 endif()
 
 message(STATUS "Creating sample data in ${OUTPUT_DIR}")
@@ -24,8 +27,8 @@ execute_process(
 
 # Create test2 directory and files
 file(MAKE_DIRECTORY ${OUTPUT_DIR}/test2)
-file(COPY ${OUTPUT_DIR}/zc.bin DESTINATION ${OUTPUT_DIR}/test2)
-file(RENAME ${OUTPUT_DIR}/test2/zc.bin ${OUTPUT_DIR}/test2/test.bin)
+file(COPY ${BIN_FILE} DESTINATION ${OUTPUT_DIR}/test2)
+file(RENAME ${OUTPUT_DIR}/test2/zc ${OUTPUT_DIR}/test2/test.bin)
 
 execute_process(
     COMMAND bash -c "head -c $((RANDOM % 255 + 1)) </dev/urandom"

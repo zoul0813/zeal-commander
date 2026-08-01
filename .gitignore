@@ -1,5 +1,6 @@
 bin/
 build/
+debug/
 lib/
 *.zip
 release/
@@ -11,3 +12,5 @@ assets/*.zt[spm]
 disk/
 zeal.ini
 autoexec.zs
+
+/screenshot*

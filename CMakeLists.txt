@@ -11,9 +11,7 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
-
-# Ensure dirs exist
-file(MAKE_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+set(CMAKE_DEBUG_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/debug)
 
 set(ZOS_TOOLCHAIN sdcc)
 include($ENV{ZOS_PATH}/cmake/zos_init.cmake)
@@ -43,13 +41,17 @@ target_compile_options(${target_name} PRIVATE
 )
 
 zos_add_outputs(${target_name})
+coreutils_add_post_build_artifacts(${target_name}
+    DEBUG_DIR ${CMAKE_DEBUG_OUTPUT_DIRECTORY}
+)
 
 # Custom target for demo data generation
 add_custom_target(demo
     COMMAND ${CMAKE_COMMAND}
-        -DOUTPUT_DIR=${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+        -DOUTPUT_DIR=${CMAKE_DEBUG_OUTPUT_DIRECTORY}
+        -DBIN_FILE=${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${target_name}
         -P ${CMAKE_SOURCE_DIR}/debug.cmake
-    DEPENDS ${target_name}
-    WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+    DEPENDS ${target_name}_bin
+    WORKING_DIRECTORY ${CMAKE_DEBUG_OUTPUT_DIRECTORY}
     COMMENT "Generating demo data"
 )

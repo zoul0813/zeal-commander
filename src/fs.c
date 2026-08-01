@@ -28,17 +28,26 @@ zos_err_t list(const char* path, zc_entry_t* list, uint8_t* size) {
         if(err == ERR_NO_MORE_ENTRIES) break;
         if(err != ERR_SUCCESS) {
             error(err, "readdir %s", path);
+            close(d);
             return err;
         }
 
         zc_entry_t *entry = &list[i];
         mem_cpy(entry->name, dir_entry.d_name, FILENAME_LEN_MAX);
+        entry->name[FILENAME_LEN_MAX - 1] = '\0';
         if(D_ISFILE(dir_entry.d_flags)) {
             char filename[PATH_MAX];
-            sprintf(filename, "%s%s", path, dir_entry.d_name);
+            sprintf(filename, "%s%s", path, entry->name);
             err = stat(filename, &entry_stat);
+            if(err == ERR_NO_SUCH_ENTRY) {
+                // HostFS can expose truncated names that cannot be reopened.
+                // Ignore those entries and reuse this list slot.
+                i--;
+                continue;
+            }
             if(err != ERR_SUCCESS) {
                 error(err, "stat %s", filename);
+                close(d);
                 return err;
             }
 

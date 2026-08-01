@@ -120,10 +120,10 @@ These constants are used to render the various panel borders, driven by `windows
 
 ## Installation
 
-Use `xfer.py` to transfer `zc.bin` to your Zeal 8-bit Computer.
+Use `xfer.py` to transfer `zc` to your Zeal 8-bit Computer.
 
 ```shell
-xfer.py -s -v -f bin/zc.bin
+xfer.py -s -v -f bin/zc
 ```
 
 ## Building from source
@@ -133,6 +133,5 @@ Make sure that you have [ZDE](https://github.com/zoul0813/zeal-dev-environment) 
 Then open a terminal, go to the source directory and type the following commands:
 
 ```shell
-zde restart
-zde make
+zde cmake
 ```
