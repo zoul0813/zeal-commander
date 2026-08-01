@@ -96,21 +96,28 @@ zos_err_t copy(const char* src, const char* dst)
     s = open(src, O_RDONLY);
     if(s < 0) return -s;
 
-    d = open(dst, O_WRONLY | O_CREAT);
+    d = open(dst, O_WRONLY | O_CREAT | O_TRUNC);
     if(d < 0) return -d;
 
     char buffer[1024];
-    uint16_t size = 1024;;
+    uint16_t size;
 
     do {
+        size = sizeof(buffer);
         err = read(s, buffer, &size);
-        err = write(d, buffer, &size);
-    } while(err == ERR_SUCCESS && size > 0);
+        if(err != ERR_SUCCESS || size == 0) break;
 
-    err = close(s);
-    if(err != ERR_SUCCESS) return err;
-    err = close(d);
-    return err;
+        err = write(d, buffer, &size);
+        if(err != ERR_SUCCESS) break;
+    } while(size > 0);
+
+    zos_err_t io_err = err;
+    zos_err_t close_s_err = close(s);
+    zos_err_t close_d_err = close(d);
+
+    if(io_err != ERR_SUCCESS) return io_err;
+    if(close_s_err != ERR_SUCCESS) return close_s_err;
+    return close_d_err;
 }
 
 zos_err_t rename(const char* src, const char* dst) {

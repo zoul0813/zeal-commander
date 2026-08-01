@@ -69,9 +69,7 @@ void handle_error(zos_err_t err, char *msg, uint8_t fatal) {
   if(err != ERR_SUCCESS) {
     put_s("failed to ");
     put_s(msg);
-    put_s(", ");
-    put_u8(err);
-    put_s(" ($");
+    put_s(", ($");
     put_hex8(err);
     put_s(")\n");
     if(fatal) __exit(err);
