@@ -383,6 +383,7 @@ void handle_keypress(char key) {
                 err = path_resolve(entry->name, list_focus->path, path_src);
                 if(err != ERR_SUCCESS) {
                     error(err, "exec resolve");
+                    break;
                 }
                 message_s("Execute ", path_src, "");
                 err = execute(path_src);
@@ -394,7 +395,11 @@ void handle_keypress(char key) {
                 // it's a file, ... can we do something with it?
                 uint8_t l = str_len(list_focus->path);
                 if(str_ends_with(entry->name, ".f12")) {
-                    path_resolve(entry->name, list_focus->path, path_src);
+                    err = path_resolve(entry->name, list_focus->path, path_src);
+                    if(err != ERR_SUCCESS) {
+                        error_s(err, "font resolve ", entry->name);
+                        break;
+                    }
                     // it's a font file, switch fonts?
                     err = setfont(path_src);
                     if(err != ERR_SUCCESS) {
@@ -659,6 +664,12 @@ void file_list_show(zc_list_t *the_list) {
 
     file_list_render(the_list);
 
+    if(the_list->len == 0) {
+        the_list->selected = 0;
+        message("");
+        return;
+    }
+
     if(the_list->selected > (the_list->len - 1)) the_list->selected = the_list->len - 1;
     file_list_highlight(the_list, COLOR(FG_PRIMARY_HIGHLIGHT, BG_PRIMARY));
     file_list_message(the_list);
@@ -726,7 +737,7 @@ void init(void) {
         exit(err);
     } else {
         str_cpy(list_right.path, path_src);
-        err = is_dir(list_left.path);
+        err = is_dir(list_right.path);
         handle_error(err, "not a dir", 1);
     }
 }

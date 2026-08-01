@@ -20,13 +20,16 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
     char a, b, c;
     uint8_t i = 0;
     uint8_t l = str_len(root);
+    uint16_t path_len = str_len(path);
+
+    // root must contain an X:/ drive
+    if(l < 3) return ERR_INVALID_PARAMETER;
 
     a = root[0];
     b = root[1];
     c = root[2];
 
-    // root must contain an X:/ drive
-    if(b != PATH_DRIVE && c != PATH_SEPARATOR) {
+    if(b != PATH_DRIVE || c != PATH_SEPARATOR) {
         return ERR_INVALID_PARAMETER;
     }
 
@@ -35,13 +38,9 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
 
     l = str_len(resolved);
 
-    // must have a drive root
-    if(l < 3) return ERR_INVALID_PARAMETER;
-
-
-    a = path[0];
-    b = path[1];
-    c = path[2];
+    a = path_len > 0 ? path[0] : NULL_TERM;
+    b = path_len > 1 ? path[1] : NULL_TERM;
+    c = path_len > 2 ? path[2] : NULL_TERM;
 
     // path has a drive, use it as new root
     if(b == PATH_DRIVE && c == PATH_SEPARATOR) {
@@ -64,8 +63,8 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
     for(;;) {
         a = path[i];
         if(a == NULL_TERM) break; // reached end of path
-        b = path[i+1];
-        c = path[i+2];
+        b = i + 1 < path_len ? path[i+1] : NULL_TERM;
+        c = i + 2 < path_len ? path[i+2] : NULL_TERM;
 
         // find `..`
         if(a == PATH_DOT && b == PATH_DOT && c == PATH_SEPARATOR) {
@@ -109,6 +108,9 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
         if(err == -ERR_NOT_A_DIR || err == -ERR_NO_SUCH_ENTRY) {
             return ERR_SUCCESS;
         }
+        if(l >= PATH_MAX - 1) {
+            return ERR_PATH_TOO_LONG;
+        }
         resolved[l++] = PATH_SEPARATOR;
         resolved[l] = NULL_TERM;
     }
@@ -117,6 +119,14 @@ zos_err_t path_resolve(const char* path, const char* root, char *resolved) {
 }
 
 zos_err_t path_concat(const char* path, const char* root, char *resolved) {
+    uint16_t root_len = str_len(root);
+    uint16_t path_len = str_len(path);
+
+    if(root_len >= PATH_MAX || path_len >= PATH_MAX ||
+       root_len + path_len >= PATH_MAX) {
+        return ERR_PATH_TOO_LONG;
+    }
+
     str_cpy(resolved, root);
     str_cat(resolved, path);
     return ERR_SUCCESS;
